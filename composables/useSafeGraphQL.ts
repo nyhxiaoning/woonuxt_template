@@ -70,13 +70,6 @@ function getMockDataForQuery(queryName: string, variables?: any): any {
         cart: mockData.cart
       }
       
-    case 'getProductCategories':
-      return {
-        productCategories: {
-          nodes: mockData.categories
-        }
-      }
-      
     default:
       return {
         [queryName.replace('get', '').toLowerCase()]: null

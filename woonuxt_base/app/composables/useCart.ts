@@ -78,9 +78,31 @@ export function useCart() {
     isUpdatingCart.value = true;
 
     try {
+      const isDevelopmentMode = process.env.GQL_HOST?.includes('mock-graphql');
+      if (isDevelopmentMode) {
+        const { products } = useMockData();
+        const quantity = (input as any)?.quantity || 1;
+        const product = products.find((p: any) => p.databaseId === (input as any)?.productId || p.id === String((input as any)?.productId));
+        if (!product) return;
+        const key = `${product.slug}-${Date.now()}`;
+        const price = parseFloat(product.salePrice || product.price || product.regularPrice || '0');
+        const total = (price * quantity).toFixed(2);
+        const nodes = cart.value?.contents?.nodes || [];
+        const productCount = (cart.value?.contents?.productCount || 0) + quantity;
+        cart.value = {
+          contents: { nodes: [...nodes, { key, product: { node: product }, quantity, total }], productCount },
+          total,
+          subtotal: total,
+          shippingTotal: cart.value?.shippingTotal || '0.00',
+          contentsTotal: total,
+          isEmpty: false,
+        } as any;
+        const { storeSettings } = useAppConfig();
+        if (storeSettings.autoOpenCart && !isShowingCart.value) toggleCart(true);
+        return;
+      }
       const { addToCart } = await GqlAddToCart({ input });
       if (addToCart?.cart) cart.value = addToCart.cart;
-      // Auto open the cart when an item is added to the cart if the setting is enabled
       const { storeSettings } = useAppConfig();
       if (storeSettings.autoOpenCart && !isShowingCart.value) toggleCart(true);
     } catch (error: any) {
@@ -95,6 +117,21 @@ export function useCart() {
   async function removeItem(key: string): Promise<void> {
     isUpdatingCart.value = true;
     try {
+      const isDevelopmentMode = process.env.GQL_HOST?.includes('mock-graphql');
+      if (isDevelopmentMode) {
+        const nodes = (cart.value?.contents?.nodes || []).filter((n: any) => n.key !== key);
+        const productCount = nodes.reduce((acc: number, n: any) => acc + (n.quantity || 0), 0);
+        const total = nodes.reduce((acc: number, n: any) => acc + parseFloat(n.total || '0'), 0).toFixed(2);
+        cart.value = {
+          contents: { nodes, productCount },
+          total,
+          subtotal: total,
+          shippingTotal: cart.value?.shippingTotal || '0.00',
+          contentsTotal: total,
+          isEmpty: nodes.length === 0,
+        } as any;
+        return;
+      }
       const { updateItemQuantities } = await GqlUpDateCartQuantity({ key, quantity: 0 });
       updateCart(updateItemQuantities?.cart);
     } catch (error: any) {
@@ -109,6 +146,28 @@ export function useCart() {
   async function updateItemQuantity(key: string, quantity: number): Promise<void> {
     isUpdatingCart.value = true;
     try {
+      const isDevelopmentMode = process.env.GQL_HOST?.includes('mock-graphql');
+      if (isDevelopmentMode) {
+        const nodes = (cart.value?.contents?.nodes || []).map((n: any) => {
+          if (n.key === key) {
+            const price = parseFloat(n.product?.node?.salePrice || n.product?.node?.price || n.product?.node?.regularPrice || '0');
+            const total = (price * quantity).toFixed(2);
+            return { ...n, quantity, total };
+          }
+          return n;
+        });
+        const productCount = nodes.reduce((acc: number, n: any) => acc + (n.quantity || 0), 0);
+        const total = nodes.reduce((acc: number, n: any) => acc + parseFloat(n.total || '0'), 0).toFixed(2);
+        cart.value = {
+          contents: { nodes, productCount },
+          total,
+          subtotal: total,
+          shippingTotal: cart.value?.shippingTotal || '0.00',
+          contentsTotal: total,
+          isEmpty: nodes.length === 0,
+        } as any;
+        return;
+      }
       const { updateItemQuantities } = await GqlUpDateCartQuantity({ key, quantity });
       updateCart(updateItemQuantities?.cart);
     } catch (error: any) {
@@ -123,6 +182,18 @@ export function useCart() {
   async function emptyCart(): Promise<void> {
     try {
       isUpdatingCart.value = true;
+      const isDevelopmentMode = process.env.GQL_HOST?.includes('mock-graphql');
+      if (isDevelopmentMode) {
+        cart.value = {
+          contents: { nodes: [], productCount: 0 },
+          total: '0.00',
+          subtotal: '0.00',
+          shippingTotal: '0.00',
+          contentsTotal: '0.00',
+          isEmpty: true,
+        } as any;
+        return;
+      }
       const { emptyCart } = await GqlEmptyCart();
       updateCart(emptyCart?.cart);
     } catch (error: any) {

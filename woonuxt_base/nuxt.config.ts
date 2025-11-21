@@ -47,7 +47,7 @@ export default defineNuxtConfig({
 
   alias: {
     '#constants': resolve('./app/constants'),
-    '#woo': fileURLToPath(new URL('../.nuxt/gql/default.ts', import.meta.url)),
+    '#woo': resolve('./app/gql/woo.ts'),
   },
 
   hooks: {
