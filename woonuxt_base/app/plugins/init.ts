@@ -2,8 +2,16 @@ export default defineNuxtPlugin(async (nuxtApp) => {
   if (!import.meta.env.SSR) {
     const { storeSettings } = useAppConfig();
     const { clearAllCookies, clearAllLocalStorage, getDomain } = useHelpers();
-    const sessionToken = useCookie('woocommerce-session', { domain: getDomain(window.location.href) });
-    if (sessionToken.value) useGqlHeaders({ 'woocommerce-session': `Session ${sessionToken.value}` });
+    
+    // Skip GraphQL operations in development mode
+    const isDevelopmentMode = process.env.GQL_HOST?.includes('mock-graphql');
+    
+    if (!isDevelopmentMode) {
+      const sessionToken = useCookie('woocommerce-session', { domain: getDomain(window.location.href) });
+      if (sessionToken.value && typeof useGqlHeaders === 'function') {
+        useGqlHeaders({ 'woocommerce-session': `Session ${sessionToken.value}` });
+      }
+    }
 
     // Wait for the user to interact with the page before refreshing the cart, this is helpful to prevent excessive requests to the server
     let initialised = false;
@@ -20,17 +28,25 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
       initialised = true;
 
+      // Skip cart refresh in development mode
+      if (isDevelopmentMode) {
+        console.log('Development mode: Skipping cart initialization');
+        return;
+      }
+
       const { refreshCart } = useCart();
       const success: boolean = await refreshCart();
 
-      useGqlError((err: any) => {
-        const serverErrors = ['The iss do not match with this server', 'Invalid session token'];
-        if (serverErrors.includes(err?.gqlErrors?.[0]?.message)) {
-          clearAllCookies();
-          clearAllLocalStorage();
-          window.location.reload();
-        }
-      });
+      if (typeof useGqlError === 'function') {
+        useGqlError((err: any) => {
+          const serverErrors = ['The iss do not match with this server', 'Invalid session token'];
+          if (serverErrors.includes(err?.gqlErrors?.[0]?.message)) {
+            clearAllCookies();
+            clearAllLocalStorage();
+            window.location.reload();
+          }
+        });
+      }
 
       if (!success) {
         clearAllCookies();

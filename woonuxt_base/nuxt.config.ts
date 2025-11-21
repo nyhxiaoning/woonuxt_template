@@ -1,5 +1,6 @@
 import { createResolver } from '@nuxt/kit';
 import { defineNuxtConfig } from 'nuxt/config';
+import { fileURLToPath } from 'node:url';
 
 const { resolve } = createResolver(import.meta.url);
 
@@ -22,28 +23,31 @@ export default defineNuxtConfig({
 
   components: [{ path: resolve('./app/components'), pathPrefix: false }],
 
-  modules: [resolve('./modules/woonuxt-bridge.ts'), 'nuxt-graphql-client', '@nuxtjs/tailwindcss', '@nuxt/icon', '@nuxt/image', '@nuxtjs/i18n'],
+  modules: [resolve('./modules/woonuxt-bridge.ts'), '@nuxtjs/tailwindcss', '@nuxt/icon', '@nuxt/image', '@nuxtjs/i18n', ...(process.env.GQL_HOST?.includes('mock-graphql') ? [] : ['nuxt-graphql-client'])],
 
   runtimeConfig: {
     public: {
-      'graphql-client': {
-        clients: {
-          default: {
-            host: GQL_HOST,
-            headers: { Origin: APP_HOST },
-            fetchOptions: {
-              mode: 'cors',
-              credentials: 'include',
+      // Only include GraphQL client config if not in development mode
+      ...(process.env.GQL_HOST?.includes('mock-graphql') ? {} : {
+        'graphql-client': {
+          clients: {
+            default: {
+              host: GQL_HOST,
+              headers: { Origin: APP_HOST },
+              fetchOptions: {
+                mode: 'cors',
+                credentials: 'include',
+              },
             },
           },
         },
-      },
+      }),
     },
   },
 
   alias: {
     '#constants': resolve('./app/constants'),
-    '#woo': '../.nuxt/gql/default',
+    '#woo': fileURLToPath(new URL('../.nuxt/gql/default.ts', import.meta.url)),
   },
 
   hooks: {

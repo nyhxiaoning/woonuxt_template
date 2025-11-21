@@ -55,6 +55,24 @@ export default defineNuxtModule({
   },
   async setup(_, nuxt) {
     const logger = useLogger('woonuxt-bridge');
+    
+    // Check if we're using mock GraphQL endpoint
+    const isMockEndpoint = process.env.GQL_HOST?.includes('mock-graphql')
+    
+    // If using mock endpoint, disable GraphQL client to prevent errors
+    if (isMockEndpoint) {
+      logger.info('Development mode detected - using mock GraphQL endpoint')
+      // Remove GraphQL client from modules if it exists
+      const gqlIndex = nuxt.options.modules.findIndex((module: any) => 
+        module === 'nuxt-graphql-client' || 
+        (Array.isArray(module) && module[0] === 'nuxt-graphql-client')
+      )
+      if (gqlIndex !== -1) {
+        nuxt.options.modules.splice(gqlIndex, 1)
+        logger.info('Disabled nuxt-graphql-client for development mode')
+      }
+      return // Skip the rest of the setup for development mode
+    }
 
     // Environment variables are guaranteed to be valid at this point
     const GQL_HOST = process.env.GQL_HOST!;
@@ -66,6 +84,8 @@ export default defineNuxtModule({
         method: 'POST',
         body: JSON.stringify({ query: getVersionQuery }),
         headers: { Origin: process.env.APP_HOST || 'http://localhost:3000' },
+        timeout: 5000, // Add timeout to prevent hanging
+        retry: 1, // Add retry logic
       });
 
       const versionString = data.woonuxtSettings?.wooCommerceSettingsVersion || '0.0.0';
@@ -75,7 +95,11 @@ export default defineNuxtModule({
       const versionParts = versionString.split('.').map((part: string) => parseInt(part.replace(/\D/g, ''), 10) || 0);
       WOONUXT_SETTINGS_PLUGIN_VERSION = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2];
     } catch (error) {
-      logger.error(error);
+      logger.warn(`Failed to connect to WordPress GraphQL endpoint: ${GQL_HOST}`);
+      logger.warn('This is expected if you haven\'t set up WordPress yet. Using fallback configuration.');
+      logger.debug('Connection error details:', error);
+      // Set fallback version to 0.0.0 to use basic features
+      WOONUXT_SETTINGS_PLUGIN_VERSION = 0;
     }
 
     const wooNuxtSEO = WOONUXT_SETTINGS_PLUGIN_VERSION > 10043 ? 'wooNuxtSEO { provider url handle }' : '';
@@ -119,6 +143,8 @@ export default defineNuxtModule({
         method: 'POST',
         body: JSON.stringify({ query }),
         headers: { Origin: process.env.APP_HOST || 'http://localhost:3000' },
+        timeout: 5000, // Add timeout to prevent hanging
+        retry: 1, // Add retry logic
       });
 
       // Default env variables
@@ -145,10 +171,23 @@ export default defineNuxtModule({
             : data.woonuxtSettings?.stripeSettings?.publishable_key;
       }
     } catch (error) {
-      logger.error(error);
-      logger.warn(
-        'Error fetching woonuxt settings. Make sure you have the latest version woonuxt-settings plugin installed on WordPress. https://github.com/scottyzen/woonuxt-settings',
-      );
+      logger.warn('Failed to fetch WooNuxt settings from WordPress. Using fallback configuration.');
+      logger.debug('Settings fetch error details:', error);
+      
+      // Set fallback configuration when WordPress is not available
+      process.env.PRIMARY_COLOR = process.env.PRIMARY_COLOR || '#7F54B2';
+      process.env.SITE_TITLE = process.env.SITE_TITLE || 'WooNuxt';
+      
+      nuxt.options.runtimeConfig.public.LOGO = process.env.NUXT_PUBLIC_LOGO || null;
+      nuxt.options.runtimeConfig.public.PRODUCTS_PER_PAGE = process.env.NUXT_PUBLIC_PRODUCTS_PER_PAGE || 24;
+      nuxt.options.runtimeConfig.public.GLOBAL_PRODUCT_ATTRIBUTES = [];
+      nuxt.options.runtimeConfig.public.MAX_PRICE = 1000;
+      nuxt.options.runtimeConfig.public.FRONT_END_URL = process.env.APP_HOST || 'http://localhost:3000';
+      nuxt.options.runtimeConfig.public.BACKEND_URL = null;
+      nuxt.options.runtimeConfig.public.CURRENCY_CODE = process.env.NUXT_PUBLIC_CURRENCY_CODE || 'USD';
+      nuxt.options.runtimeConfig.public.CURRENCY_SYMBOL = process.env.NUXT_PUBLIC_CURRENCY_SYMBOL || '$';
+      nuxt.options.runtimeConfig.public.WOO_NUXT_SEO = null;
+      nuxt.options.runtimeConfig.public.STRIPE_PUBLISHABLE_KEY = process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || null;
     }
   },
 });

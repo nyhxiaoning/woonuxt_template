@@ -22,8 +22,9 @@ logs
 .vscode
 
 # Local env files
-.env
-.env.*
+# 为了开发，自己打开
+# .env
+# .env.*
 !.env.example
 
 # Local Netlify folder

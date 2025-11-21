@@ -4,7 +4,8 @@ const route = useRoute();
 const { storeSettings } = useAppConfig();
 const { isQueryEmpty } = useHelpers();
 
-const { data } = await useAsyncGql('getProducts');
+// Use safe GraphQL wrapper to handle missing WordPress backend
+const { data } = await useSafeAsyncGql('getProducts');
 const allProducts = data.value?.products?.nodes as Product[];
 setProducts(allProducts);
 

@@ -1,0 +1,16 @@
+# GraphQL Code Generator configuration for development
+overwrite: true
+schema: "./graphql/schema.graphql"
+generates:
+  .nuxt/gql/default.ts:
+    plugins:
+      - "typescript"
+      - "typescript-operations"
+      - "typed-document-node"
+    config:
+      skipTypename: true
+      enumsAsTypes: true
+      scalars:
+        Date: string
+        DateTime: string
+        JSON: "any"

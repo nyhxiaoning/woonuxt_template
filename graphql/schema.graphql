@@ -1,0 +1,99 @@
+# Minimal GraphQL schema for development mode
+# This file prevents the GraphQL code generator from failing
+
+type Query {
+  # Mock queries for development
+  products(first: Int, after: String): ProductConnection!
+  productCategories(first: Int): ProductCategoryConnection!
+  cart: Cart
+  product(id: ID!): Product
+}
+
+type ProductConnection {
+  nodes: [Product!]!
+  pageInfo: PageInfo!
+}
+
+type ProductCategoryConnection {
+  nodes: [ProductCategory!]!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Product {
+  id: ID!
+  name: String!
+  slug: String!
+  price: String
+  regularPrice: String
+  salePrice: String
+  onSale: Boolean!
+  description: String
+  shortDescription: String
+  image: MediaItem
+  galleryImages: [MediaItem!]!
+  categories: [ProductCategory!]!
+  attributes: [ProductAttribute!]!
+  stockStatus: StockStatus!
+  stockQuantity: Int
+  type: ProductType!
+  sku: String
+}
+
+type ProductCategory {
+  id: ID!
+  name: String!
+  slug: String!
+  count: Int
+  image: MediaItem
+  parent: ProductCategory
+}
+
+type MediaItem {
+  sourceUrl: String
+  altText: String
+}
+
+type ProductAttribute {
+  id: ID!
+  name: String!
+  slug: String!
+  options: [String!]!
+}
+
+type Cart {
+  contents: CartContents!
+  total: String!
+  subtotal: String!
+  shippingTotal: String!
+  contentsTotal: String!
+}
+
+type CartContents {
+  nodes: [CartItem!]!
+}
+
+type CartItem {
+  id: ID!
+  product: Product!
+  quantity: Int!
+  total: String!
+}
+
+enum StockStatus {
+  IN_STOCK
+  OUT_OF_STOCK
+  ON_BACKORDER
+}
+
+enum ProductType {
+  SIMPLE
+  VARIABLE
+  EXTERNAL
+  GROUPED
+}

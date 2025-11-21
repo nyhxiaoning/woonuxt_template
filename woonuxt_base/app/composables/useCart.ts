@@ -20,6 +20,20 @@ export function useCart() {
    */
   async function refreshCart(): Promise<boolean> {
     try {
+      // Use safe GraphQL wrapper in development mode
+      const isDevelopmentMode = process.env.GQL_HOST?.includes('mock-graphql');
+      
+      if (isDevelopmentMode) {
+        // In development mode, use mock cart data
+        const { data } = await useSafeAsyncGql('getCart');
+        if (data.value?.cart) {
+          updateCart(data.value.cart);
+          return true;
+        }
+        return false;
+      }
+      
+      // In production mode, use actual GraphQL
       const { cart, customer, viewer, paymentGateways, loginClients } = await GqlGetCart();
       const { updateCustomer, updateViewer, updateLoginClients } = useAuth();
 

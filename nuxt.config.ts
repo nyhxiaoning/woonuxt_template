@@ -21,4 +21,47 @@ export default defineNuxtConfig({
     },
     minify: true
   },
+
+  // Runtime config for development
+  runtimeConfig: {
+    public: {
+      // These will be overridden by the woonuxt-bridge module if WordPress is available
+      LOGO: null,
+      PRODUCTS_PER_PAGE: 24,
+      GLOBAL_PRODUCT_ATTRIBUTES: [],
+      MAX_PRICE: 1000,
+      FRONT_END_URL: 'http://localhost:3000',
+      BACKEND_URL: null,
+      CURRENCY_CODE: 'USD',
+      CURRENCY_SYMBOL: '$',
+      WOO_NUXT_SEO: null,
+      STRIPE_PUBLISHABLE_KEY: null,
+    }
+  },
+
+  // Development-specific configuration
+  devtools: { enabled: true },
+  
+  // Modules
+  modules: [
+    '@nuxtjs/tailwindcss',
+    '@nuxtjs/i18n',
+    '@nuxt/icon',
+    '@nuxt/image',
+    // Only include GraphQL client if not using mock endpoint
+    ...(process.env.GQL_HOST && !process.env.GQL_HOST.includes('mock-graphql') ? ['nuxt-graphql-client'] : [])
+  ],
+
+  // GraphQL client configuration (only if GQL_HOST is not the mock endpoint)
+  ...(process.env.GQL_HOST && !process.env.GQL_HOST.includes('mock-graphql') ? {
+    graphqlClient: {
+      clients: {
+        default: {
+          host: process.env.GQL_HOST,
+          cors: true,
+          retries: 1,
+        }
+      }
+    }
+  } : {}),
 });
